@@ -60,6 +60,17 @@ RUN set -eux; \
         | grep -q 'HorizonCipherTrustHook.tryInstall' \
         || { echo 'ERROR: TinkKeyset patch did not apply'; exit 1; }
 
+# IAST tracer (infra-7rog.41): dd-java-agent (Apache-2.0), installed in every image, loaded
+# ONLY by docker-entrypoint.d/iast.sh when DD_IAST_ENABLED=true (the QA cluster). Pinned by
+# version AND SHA-256 -- the same pin as mdapi/keycloak's.
+# renovate: datasource=maven depName=com.datadoghq:dd-java-agent
+ARG DD_JAVA_AGENT_VERSION=1.69.1
+ARG DD_JAVA_AGENT_SHA256=07416b4005ce560893561b6a03d97f0674a8c7e721ecb517e2baeae60e85f673
+RUN mkdir -p /build/iast && \
+    curl -fsSL --retry 3 --retry-delay 5 -o /build/iast/dd-java-agent.jar \
+      "https://repo1.maven.org/maven2/com/datadoghq/dd-java-agent/${DD_JAVA_AGENT_VERSION}/dd-java-agent-${DD_JAVA_AGENT_VERSION}.jar" && \
+    printf '%s  %s\n' "${DD_JAVA_AGENT_SHA256}" /build/iast/dd-java-agent.jar | sha256sum -c -
+
 # ---- stage 3: the patched Horizon image (COPY-only) ----
 FROM ${HORIZON_IMAGE}:${HORIZON_VERSION}
 
@@ -71,3 +82,9 @@ COPY --from=build /build/target/horizon-ciphertrust-hook-*.jar /horizon/lib/
 # 2. The patched class goes in etc/, which precedes lib/* on the classpath
 #    (java ... -cp etc/:lib/*), so it deterministically shadows the vendor one.
 COPY --from=build /build/patched/models/tink/TinkKeyset.class /horizon/etc/models/tink/TinkKeyset.class
+
+# 3. The IAST switch. Horizon's entrypoint.sh sources /docker-entrypoint.d/*.sh just before
+#    `exec java`, so ENTRYPOINT/CMD stay the vendor's. Root-owned and read-only for uid 1001:
+#    the tracer is code, not state.
+COPY --from=build /build/iast/dd-java-agent.jar /opt/iast/dd-java-agent.jar
+COPY docker-entrypoint.d/iast.sh /docker-entrypoint.d/iast.sh
