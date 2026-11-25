@@ -43,6 +43,7 @@ test:
     - when: on_success
   script:
     - sh tests/check-provided-jars.test.sh
+    - sh tests/iast-switch.test.sh
 
 # Builds the patched Horizon image. Requires CI/CD variables:
 #   EVERTRUST_REGISTRY_USER / EVERTRUST_REGISTRY_PASSWORD  (pull registry.evertrust.io base image)
