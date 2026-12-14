@@ -64,8 +64,8 @@ RUN set -eux; \
 # ONLY by docker-entrypoint.d/iast.sh when DD_IAST_ENABLED=true (the QA cluster). Pinned by
 # version AND SHA-256 -- the same pin as mdapi/keycloak's.
 # renovate: datasource=maven depName=com.datadoghq:dd-java-agent
-ARG DD_JAVA_AGENT_VERSION=1.69.1
-ARG DD_JAVA_AGENT_SHA256=07416b4005ce560893561b6a03d97f0674a8c7e721ecb517e2baeae60e85f673
+ARG DD_JAVA_AGENT_VERSION=1.70.0
+ARG DD_JAVA_AGENT_SHA256=b9d5b62b74fc9cbbd9234fb9a1d1d6d7dade209349794d267d74d865a0774bb3
 RUN mkdir -p /build/iast && \
     curl -fsSL --retry 3 --retry-delay 5 -o /build/iast/dd-java-agent.jar \
       "https://repo1.maven.org/maven2/com/datadoghq/dd-java-agent/${DD_JAVA_AGENT_VERSION}/dd-java-agent-${DD_JAVA_AGENT_VERSION}.jar" && \
